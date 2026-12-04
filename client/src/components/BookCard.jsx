@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import ReadingListButton from './ReadingListButton.jsx'
 
 export default function BookCard({ book }) {
   return (
@@ -12,6 +13,7 @@ export default function BookCard({ book }) {
         {book.publishedYear} · {book.totalCopies}{' '}
         {book.totalCopies === 1 ? 'copy' : 'copies'}
       </p>
+      <ReadingListButton book={book} />
     </article>
   )
 }
