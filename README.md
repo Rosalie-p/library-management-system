@@ -1,8 +1,19 @@
 # Library Management System
 
-A book catalog API for a library, built with NestJS, Prisma and a hosted PostgreSQL database (Neon). It has genre and book CRUD with search, filtering and pagination, JWT authentication, and role-based access (librarians manage the catalog, patrons browse it).
+A full-stack library catalog. The **API** (NestJS, Prisma, PostgreSQL on Neon) serves genres and books with search, filtering and pagination, JWT authentication, and role-based access. The **client** (React and Vite) lets patrons browse and search the catalog, keep a reading list, log in, and request a space booking.
+
+```
+library-management-system/
+├── api/      NestJS backend
+├── client/   React frontend
+└── docs/     Postman collection
+```
 
 ## Setup
+
+You need Node.js (LTS) and a PostgreSQL database (for example a free one on Neon).
+
+### 1. API
 
 ```bash
 cd api
@@ -10,13 +21,13 @@ npm install
 cp .env.example .env    # Windows: copy .env.example .env
 ```
 
-Then fill in `.env`:
+Fill in `api/.env`:
 
 - `DATABASE_URL`: your PostgreSQL connection string (use the direct, non-pooled one for migrations).
 - `JWT_SECRET`: a long random string. Generate one with:
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 
-Create the tables, load the sample data and start the API:
+Create the tables, load the sample data and start the API on port 3000:
 
 ```bash
 npx prisma migrate dev
@@ -28,6 +39,47 @@ The seed inserts 4 genres, 16 books and one librarian account. It is safe to re-
 
 **Development librarian login (created by the seed):**
 `librarian@library.com` / `Librarian123!`. This is for local testing only.
+
+### 2. Client
+
+In a second terminal, with the API running:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The client reads the API address from `client/.env`:
+
+```
+VITE_API_URL=http://localhost:3000
+```
+
+This file only holds a local address, so it is committed. Change it if your API runs elsewhere.
+
+## Client Features
+
+| Route | Page | Access |
+|---|---|---|
+| `/` | Catalog: book grid, debounced search, genre filter | Public |
+| `/books/:id` | Full book details | Public |
+| `/reading-list` | View, remove and clear saved books | Public |
+| `/login` | Log in | Public |
+| `/register` | Create an account | Public |
+| `/book-space` | Space booking form | Logged-in users only |
+
+- The catalog shows loading, error and empty states, and the search waits for a short pause in typing before it calls the API.
+- The navbar shows the number of books in the reading list and the login state.
+- Visiting `/book-space` while logged out redirects to `/login`, and after logging in you return to the page you wanted.
+
+## State Management
+
+- **Reading list** (`ReadingListContext`): a reducer handles `ADD_BOOK`, `REMOVE_BOOK` and `CLEAR_LIST`. The list is saved to `localStorage` on every change and restored on load, so it survives a refresh. Duplicates are ignored, and a missing or corrupted saved value falls back to an empty list. Only the fields the list needs (id, title, author, genre) are stored.
+- **Auth** (`AuthContext`): the JWT returned by `POST /auth/login` is kept in `localStorage`, and expired or malformed tokens are discarded on load. `ProtectedRoute` redirects to `/login` when there is no token.
+- **Registration:** `POST /auth/register` returns the new user but no token, so the Register page logs in right after registering.
+- **Space booking:** the form has a space dropdown and date, start-time and end-time inputs, with validation (no past dates, an end time after the start, within opening hours of 08:00 to 20:00). The API has no booking endpoint yet, so a valid request shows a confirmation summary and is **not saved**.
+- **Security note:** storing a JWT in `localStorage` is simple but exposes it to any script injected into the page (XSS). A production app would prefer an httpOnly cookie. The API also enforces roles itself, so hiding a button in the client is never the only protection.
 
 ## API Endpoints
 
