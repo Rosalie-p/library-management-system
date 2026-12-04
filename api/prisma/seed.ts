@@ -64,7 +64,23 @@ async function main() {
       role: 'LIBRARIAN',
     },
   });
-
+  // Bookable spaces
+  const spaces = [
+    { name: 'Study Room A', capacity: 4 },
+    { name: 'Study Room B', capacity: 4 },
+    { name: 'Group Study Room', capacity: 8 },
+    { name: 'Quiet Reading Area', capacity: 12 },
+    { name: 'Computer Lab', capacity: 20 },
+    { name: 'Meeting Room', capacity: 10 },
+  ];
+  for (const s of spaces) {
+    await prisma.space.upsert({
+      where: { name: s.name },
+      update: { capacity: s.capacity },
+      create: s,
+    });
+  }
+  
   const [genres, books, users] = await Promise.all([
     prisma.genre.count(),
     prisma.book.count(),
